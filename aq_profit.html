@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暗区突围收益记录本 - OCR自动识别</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft Yahei", "Segoe UI", sans-serif; }
+        body { background-color: #1a1a1a; color: #eee; max-width: 860px; margin: 24px auto; padding: 0 16px; }
+        h1 { color: #ffbc2c; text-align: center; margin-bottom: 18px; font-size: 26px; }
+
+        /* 标签页 */
+        .tabs { display: flex; gap: 4px; margin-bottom: 16px; background: #222; padding: 4px; border-radius: 10px; }
+        .tab { flex: 1; padding: 12px; text-align: center; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px; transition: all 0.2s; color: #888; }
+        .tab.active { background: #ffbc2c; color: #111; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card { background: #272727; padding: 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .stat-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; font-size: 16px; }
+        .stat-row span { font-weight: bold; }
+        .input-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        input { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 6px; border: 1px solid #444; background: #1e1e1e; color: #eee; font-size: 14px; outline: none; }
+        input:focus { border-color: #ffbc2c; }
+        button { padding: 10px 16px; border: none; border-radius: 6px; background: #ffbc2c; color: #111; font-weight: bold; cursor: pointer; font-size: 13px; transition: opacity 0.2s; }
+        button:hover { opacity: 0.85; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button.del { background: #f44336; color: #fff; }
+        button.ocr-btn { background: #2196F3; color: white; }
+        button.secondary { background: #555; color: #eee; }
+
+        .plus { color: #52e570; }
+        .minus { color: #ff6464; }
+        #status { margin: 10px 0; padding: 8px 12px; border-radius: 6px; background: #1e1e1e; color: #aaa; font-size: 13px; min-height: 20px; }
+        .tip { color: #888; font-size: 12px; margin-bottom: 10px; line-height: 1.6; }
+
+        /* 收益记录列表 */
+        .day-block { background: #333; padding: 12px 14px; border-radius: 10px; margin: 8px 0; }
+        .day-header { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 6px; font-weight: bold; padding-bottom: 6px; border-bottom: 1px solid #444; }
+        .item-line { padding: 7px 2px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3a3a3a; font-size: 13px; }
+        .item-line:last-child { border-bottom: none; }
+        .empty { text-align: center; color: #666; padding: 30px 0; font-size: 14px; }
+
+        /* 上传区域 */
+        .upload-zone { border: 2px dashed #555; border-radius: 12px; padding: 30px; text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 14px; background: #1e1e1e; }
+        .upload-zone:hover, .upload-zone.dragover { border-color: #ffbc2c; background: #2a2518; }
+        .upload-zone .icon { font-size: 40px; margin-bottom: 8px; }
+        .upload-zone .text { color: #aaa; font-size: 14px; }
+        .upload-zone .hint { color: #666; font-size: 12px; margin-top: 4px; }
+
+        /* 截图网格 */
+        .screenshot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+        .screenshot-card { background: #333; border-radius: 8px; overflow: hidden; position: relative; }
+        .screenshot-card img { width: 100%; height: 120px; object-fit: cover; display: block; cursor: pointer; }
+        .screenshot-card .info { padding: 8px; font-size: 12px; }
+        .screenshot-card .profit { font-weight: bold; font-size: 15px; margin: 4px 0; }
+        .screenshot-card .actions { display: flex; gap: 4px; margin-top: 6px; }
+        .screenshot-card .actions button { flex: 1; padding: 5px; font-size: 11px; }
+        .screenshot-card .time { color: #888; font-size: 11px; }
+
+        /* 日期选择 */
+        .date-selector { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+        .date-selector label { font-size: 14px; color: #aaa; }
+        .date-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .date-pill { padding: 6px 14px; border-radius: 20px; background: #333; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+        .date-pill.active { background: #ffbc2c; color: #111; font-weight: bold; }
+
+        /* 批量识别结果 */
+        .batch-result { background: #1e1e1e; padding: 14px; border-radius: 8px; margin-top: 12px; display: none; }
+        .batch-result.show { display: block; }
+        .batch-total { font-size: 20px; font-weight: bold; margin-bottom: 10px; text-align: center; }
+
+        /* 图片预览弹窗 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.show { display: flex; }
+        .modal img { max-width: 90%; max-height: 90%; border-radius: 8px; }
+        .modal .close { position: absolute; top: 20px; right: 30px; color: #fff; font-size: 30px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🎮 暗区突围收益记录本</h1>
+
+    <!-- 标签页 -->
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('record')">📊 收益记录</div>
+        <div class="tab" onclick="switchTab('screenshot')">📷 截图识别</div>
+    </div>
+
+    <!-- ==================== 收益记录标签页 ==================== -->
+    <div id="tab-record" class="tab-content active">
+        <div class="card">
+            <div class="stat-row">
+                <div>全局总收益：<span id="totalAll" class="plus">0</span></div>
+                <div>记录局数：<span id="totalCnt">0</span></div>
+                <div>今日收益：<span id="todayProfit" class="plus">0</span></div>
+            </div>
+            <div id="status">状态：等待操作</div>
+            <p class="tip">💡 可以手动输入，或到【截图识别】标签页上传截图自动识别。全屏截图识别按钮在下方。</p>
+            <div class="input-row">
+                <input type="text" id="desc" placeholder="备注：农场封锁、跑刀、普农等">
+                <input type="text" id="profitInput" placeholder="收益数字（赚正亏负）">
+                <button class="ocr-btn" onclick="fetchOcr()" id="ocrBtn">📷 全屏识别</button>
+                <button onclick="addRecord()">✅ 添加</button>
+            </div>
+            <button class="del" onclick="clearAll()">🗑️ 清空全部</button>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom:10px;">📆 按日期分组</h3>
+            <div id="listBox"><div class="empty">暂无记录</div></div>
+        </div>
+    </div>
+
+    <!-- ==================== 截图识别标签页 ==================== -->
+    <div id="tab-screenshot" class="tab-content">
+        <div class="card">
+            <h3 style="margin-bottom:10px;">📤 上传结算截图</h3>
+            <p class="tip">上传暗区突围结算界面截图，自动OCR识别收益数字。截图会保存到 <code>每日收益/当天日期/</code> 文件夹。支持多选、拖拽。</p>
+
+            <div class="date-selector">
+                <label>归档日期：</label>
+                <input type="date" id="uploadDate" style="flex:none;min-width:auto;width:160px;">
+                <button class="secondary" onclick="setToday()">今天</button>
+            </div>
+
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                <div class="icon">📁</div>
+                <div class="text">点击选择截图，或拖拽到这里</div>
+                <div class="hint">支持 PNG / JPG / BMP，可多选</div>
+            </div>
+            <input type="file" id="fileInput" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)">
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="ocr-btn" onclick="batchOcr()" id="batchBtn">🔍 批量识别全部</button>
+                <button class="secondary" onclick="refreshScreenshots()">🔄 刷新列表</button>
+                <span id="uploadStatus" style="align-self:center;color:#aaa;font-size:13px;"></span>
+            </div>
+
+            <div class="batch-result" id="batchResult">
+                <div class="batch-total">当日识别总收益：<span id="batchTotal" class="plus">0</span> 科恩币</div>
+                <button onclick="addBatchToRecords()" style="width:100%;">📝 全部添加到收益记录</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="date-selector">
+                <label>查看日期：</label>
+                <div class="date-pills" id="datePills"></div>
+            </div>
+            <h3 style="margin-bottom:8px;">📸 截图列表（<span id="shotCount">0</span>张）</h3>
+            <div id="screenshotGrid" class="screenshot-grid"></div>
+        </div>
+    </div>
+
+    <!-- 图片预览弹窗 -->
+    <div class="modal" id="imgModal" onclick="this.classList.remove('show')">
+        <span class="close">&times;</span>
+        <img id="modalImg" src="">
+    </div>
+
+<script>
+const API_URL = "http://127.0.0.1:5000";
+let records = JSON.parse(localStorage.getItem('aqProfitData')) || [];
+let currentDate = new Date().toISOString().split('T')[0];
+let batchResults = []; // 暂存批量识别结果
+
+// ========== 标签页切换 ==========
+function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'screenshot') {
+        loadDates();
+        loadScreenshots(currentDate);
+    }
+}
+
+// ========== 全屏截图OCR ==========
+async function fetchOcr() {
+    const statusDom = document.getElementById("status");
+    const ocrBtn = document.getElementById("ocrBtn");
+    ocrBtn.disabled = true;
+    statusDom.style.color = "#ffbc2c";
+    statusDom.innerText = "正在全屏截图识别...";
+    try {
+        const resp = await fetch(`${API_URL}/scan_profit`);
+        const res = await resp.json();
+        if (res.success && res.profit !== null) {
+            document.getElementById("profitInput").value = res.profit;
+            statusDom.style.color = "#52e570";
+            statusDom.innerText = `✅ 识别成功：${res.profit}（请核对后添加）`;
+        } else {
+            statusDom.style.color = "#ff6464";
+            statusDom.innerText = "❌ 识别失败，没找到数字";
+        }
+    } catch (err) {
+        statusDom.style.color = "#ff6464";
+        statusDom.innerText = "❌ 连接后端失败，请先启动服务";
+    } finally {
+        ocrBtn.disabled = false;
+    }
+}
+
+// ========== 数字提取 ==========
+function extractNumber(text) {
+    if (!text) return NaN;
+    let match = text.replace(/,/g, '').replace(/\s/g, '').match(/[-+]?\d+/);
+    if (match) return Number(match[0]);
+    return NaN;
+}
+
+document.getElementById('profitInput').addEventListener('paste', function() {
+    setTimeout(() => { let n = extractNumber(this.value); if (!isNaN(n)) this.value = n; }, 50);
+});
+document.getElementById('profitInput').addEventListener('keydown', e => { if (e.key === 'Enter') addRecord(); });
+document.getElementById('desc').addEventListener('keydown', e => { if (e.key === 'Enter') addRecord(); });
+
+// ========== 日期工具 ==========
+function getDayStr(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function setToday() {
+    document.getElementById('uploadDate').value = getDayStr(new Date());
+}
+setToday();
+
+// ========== 添加记录 ==========
+function addRecord() {
+    let desc = document.getElementById('desc').value.trim();
+    let raw = document.getElementById('profitInput').value.trim();
+    let num = extractNumber(raw);
+    if (isNaN(num)) { alert("请输入收益数字！"); return; }
+    let now = new Date();
+    records.push({ day: getDayStr(now), time: now.toLocaleTimeString('zh-CN',{hour12:false}), desc: desc || "无备注", profit: num });
+    save(); render();
+    document.getElementById('desc').value = '';
+    document.getElementById('profitInput').value = '';
+    document.getElementById('status').style.color = "#aaa";
+    document.getElementById('status').innerText = `✅ 已添加：${num>=0?'+':''}${num}`;
+}
+
+// ========== 渲染记录 ==========
+function render() {
+    let box = document.getElementById('listBox');
+    let sumAll = records.reduce((s,r) => s+r.profit, 0);
+    let totalEl = document.getElementById('totalAll');
+    totalEl.innerText = (sumAll>0?'+':'') + sumAll;
+    totalEl.className = sumAll>=0?"plus":"minus";
+    document.getElementById('totalCnt').innerText = records.length;
+
+    let today = getDayStr(new Date());
+    let todaySum = records.filter(r=>r.day===today).reduce((s,r)=>s+r.profit,0);
+    let todayEl = document.getElementById('todayProfit');
+    todayEl.innerText = (todaySum>0?'+':'')+todaySum;
+    todayEl.className = todaySum>=0?"plus":"minus";
+
+    if (records.length===0) { box.innerHTML='<div class="empty">暂无记录，打完一局来添加吧！</div>'; return; }
+    box.innerHTML = '';
+    let group = {};
+    records.forEach((rec,idx)=>{ if(!group[rec.day])group[rec.day]=[]; group[rec.day].push({...rec,idx}); });
+    Object.keys(group).sort().reverse().forEach(day=>{
+        let arr = group[day];
+        let daySum = arr.reduce((s,i)=>s+i.profit,0);
+        let div = document.createElement('div');
+        div.className='day-block';
+        div.innerHTML = `<div class="day-header"><span>📅 ${day}（${arr.length}局）</span><span class="${daySum>=0?'plus':'minus'}">当日：${daySum>=0?'+':''}${daySum}</span></div>`;
+        arr.forEach(item=>{
+            let line = document.createElement('div');
+            line.className='item-line';
+            line.innerHTML = `<span>${item.time} ｜ ${escapeHtml(item.desc)}</span><div style="display:flex;align-items:center;gap:8px;"><span class="${item.profit>=0?'plus':'minus'}" style="font-weight:bold;">${item.profit>=0?'+':''}${item.profit}</span><button class="del" style="padding:3px 8px;font-size:11px;" onclick="delRec(${item.idx})">删</button></div>`;
+            div.appendChild(line);
+        });
+        box.appendChild(div);
+    });
+}
+
+function escapeHtml(str) { let d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+function delRec(i) { records.splice(i,1); save(); render(); }
+function clearAll() { if(records.length===0){alert("没有记录");return;} if(confirm(`确定清空全部 ${records.length} 条记录？`)){ records=[]; save(); render(); } }
+function save() { localStorage.setItem('aqProfitData', JSON.stringify(records)); }
+
+// ========== 文件上传 ==========
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+
+async function handleFiles(files) {
+    if (!files || files.length===0) return;
+    let dateStr = document.getElementById('uploadDate').value || getDayStr(new Date());
+    let status = document.getElementById('uploadStatus');
+    status.style.color = "#ffbc2c";
+    status.innerText = `上传中 0/${files.length}...`;
+
+    let formData = new FormData();
+    for (let f of files) formData.append('files', f);
+    formData.append('date', dateStr);
+
+    try {
+        let resp = await fetch(`${API_URL}/upload`, { method: 'POST', body: formData });
+        let res = await resp.json();
+        if (res.success) {
+            let okCount = res.results.filter(r=>r.success).length;
+            status.style.color = "#52e570";
+            status.innerText = `✅ 上传 ${okCount}/${files.length} 张，已保存到 每日收益/${dateStr}/`;
+            currentDate = dateStr;
+            loadDates();
+            loadScreenshots(dateStr);
+        } else {
+            status.style.color = "#ff6464";
+            status.innerText = "❌ 上传失败：" + res.error;
+        }
+    } catch (err) {
+        status.style.color = "#ff6464";
+        status.innerText = "❌ 连接后端失败";
+    }
+}
+
+// ========== 加载日期列表 ==========
+async function loadDates() {
+    try {
+        let resp = await fetch(`${API_URL}/dates`);
+        let res = await resp.json();
+        let pills = document.getElementById('datePills');
+        pills.innerHTML = '';
+        if (res.dates.length === 0) {
+            pills.innerHTML = '<span style="color:#666;font-size:13px;">暂无截图</span>';
+            return;
+        }
+        res.dates.forEach(d => {
+            let pill = document.createElement('div');
+            pill.className = 'date-pill' + (d===currentDate?' active':'');
+            pill.innerText = d;
+            pill.onclick = () => { currentDate=d; document.querySelectorAll('.date-pill').forEach(p=>p.classList.remove('active')); pill.classList.add('active'); loadScreenshots(d); };
+            pills.appendChild(pill);
+        });
+    } catch(e) { console.error(e); }
+}
+
+// ========== 加载截图列表 ==========
+async function loadScreenshots(dateStr) {
+    let grid = document.getElementById('screenshotGrid');
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">加载中...</div>';
+    try {
+        let resp = await fetch(`${API_URL}/screenshots/${dateStr}`);
+        let res = await resp.json();
+        document.getElementById('shotCount').innerText = res.files.length;
+        if (res.files.length === 0) {
+            grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">该日期暂无截图</div>';
+            return;
+        }
+        grid.innerHTML = '';
+        res.files.forEach(f => {
+            let card = document.createElement('div');
+            card.className = 'screenshot-card';
+            card.innerHTML = `
+                <img src="${API_URL}${f.url}" onclick="showImg('${API_URL}${f.url}')" alt="截图">
+                <div class="info">
+                    <div class="time">${f.modified}</div>
+                    <div class="profit" id="profit-${f.filename}">未识别</div>
+                    <div class="actions">
+                        <button class="ocr-btn" onclick="ocrOne('${dateStr}','${f.filename}')">识别</button>
+                        <button onclick="addOne('${f.filename}')">添加</button>
+                    </div>
+                </div>`;
+            grid.appendChild(card);
+        });
+    } catch(e) {
+        grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">加载失败，请确认后端已启动</div>';
+    }
+}
+
+// ========== 单张识别 ==========
+async function ocrOne(dateStr, filename) {
+    let el = document.getElementById('profit-' + filename);
+    el.style.color = "#ffbc2c";
+    el.innerText = "识别中...";
+    try {
+        let resp = await fetch(`${API_URL}/ocr_image/${dateStr}/${filename}`);
+        let res = await resp.json();
+        if (res.success && res.profit !== null) {
+            el.style.color = res.profit>=0 ? "#52e570" : "#ff6464";
+            el.innerText = (res.profit>=0?'+':'') + res.profit;
+            el.dataset.profit = res.profit;
+        } else {
+            el.style.color = "#ff6464";
+            el.innerText = "识别失败";
+        }
+    } catch(e) {
+        el.style.color = "#ff6464";
+        el.innerText = "连接失败";
+    }
+}
+
+// ========== 单张添加到记录 ==========
+function addOne(filename) {
+    let el = document.getElementById('profit-' + filename);
+    let profit = el.dataset.profit;
+    if (profit === undefined) { alert("请先点击识别按钮"); return; }
+    let num = Number(profit);
+    let now = new Date();
+    records.push({ day: getDayStr(now), time: now.toLocaleTimeString('zh-CN',{hour12:false}), desc: `截图: ${filename}`, profit: num });
+    save(); render();
+    el.style.color = "#aaa";
+    el.innerText = "已添加 ✓";
+}
+
+// ========== 批量识别 ==========
+async function batchOcr() {
+    let btn = document.getElementById('batchBtn');
+    btn.disabled = true;
+    btn.innerText = "识别中...";
+    try {
+        let resp = await fetch(`${API_URL}/batch_ocr/${currentDate}`);
+        let res = await resp.json();
+        batchResults = res.results.filter(r => r.profit !== null);
+        let total = res.total_profit;
+        document.getElementById('batchTotal').innerText = (total>0?'+':'') + total;
+        document.getElementById('batchTotal').className = total>=0?"plus":"minus";
+        document.getElementById('batchResult').classList.add('show');
+
+        // 更新每张卡片的识别结果
+        res.results.forEach(r => {
+            let el = document.getElementById('profit-' + r.filename);
+            if (el) {
+                if (r.profit !== null) {
+                    el.style.color = r.profit>=0?"#52e570":"#ff6464";
+                    el.innerText = (r.profit>=0?'+':'') + r.profit;
+                    el.dataset.profit = r.profit;
+                } else {
+                    el.style.color = "#ff6464";
+                    el.innerText = "未识别到";
+                }
+            }
+        });
+    } catch(e) {
+        alert("批量识别失败，请确认后端已启动");
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "🔍 批量识别全部";
+    }
+}
+
+// ========== 批量添加到记录 ==========
+function addBatchToRecords() {
+    if (batchResults.length === 0) { alert("没有可添加的识别结果"); return; }
+    let now = new Date();
+    let dayStr = getDayStr(now);
+    let timeStr = now.toLocaleTimeString('zh-CN',{hour12:false});
+    batchResults.forEach(r => {
+        records.push({ day: dayStr, time: timeStr, desc: `批量截图: ${r.filename}`, profit: r.profit });
+    });
+    save(); render();
+    alert(`✅ 已添加 ${batchResults.length} 条记录到收益统计`);
+    batchResults = [];
+    document.getElementById('batchResult').classList.remove('show');
+}
+
+// ========== 刷新 ==========
+function refreshScreenshots() { loadScreenshots(currentDate); }
+
+// ========== 图片预览 ==========
+function showImg(url) {
+    document.getElementById('modalImg').src = url;
+    document.getElementById('imgModal').classList.add('show');
+}
+
+// ========== 初始化 ==========
+render();
+fetch(`${API_URL}/health`).then(r=>r.json()).then(data=>{
+    let s = document.getElementById('status');
+    if (data.tesseract_found) { s.style.color="#52e570"; s.innerText="✅ 后端已连接，OCR就绪"; }
+    else { s.style.color="#ff9800"; s.innerText="⚠️ 后端在线但未检测到Tesseract"; }
+}).catch(()=>{
+    document.getElementById('status').style.color="#ff9800";
+    document.getElementById('status').innerText="⚠️ 后端未启动，请先运行 aq_ocr_server.py（手动输入仍可用）";
+});
+</script>
+</body>
+</html>
